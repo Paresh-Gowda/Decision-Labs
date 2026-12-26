@@ -6,7 +6,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
-  Bell,
+  CalendarDays,
   BookOpen,
   Check,
   ChevronDown,
@@ -26,6 +26,8 @@ import {
   Target,
   TrendingUp,
   Wallet,
+  Wrench,
+  Store,
   X,
 } from "lucide-react";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
@@ -63,6 +65,17 @@ const navItems = [
   { to: "/calibration", label: "Calibration", icon: Target },
 ];
 
+const templateIcons = {
+  event: CalendarDays,
+  purchase: Wrench,
+  business: Store,
+};
+
+function TemplateIcon({ type, size = 18 }) {
+  const Icon = templateIcons[type] || BarChart3;
+  return <Icon size={size} aria-hidden="true" />;
+}
+
 function Shell({ children }) {
   const [helpOpen, setHelpOpen] = useState(false);
   return (
@@ -86,13 +99,14 @@ function Shell({ children }) {
               key={to}
               to={to}
               end={end}
+              aria-label={label}
+              title={label}
               className={({ isActive }) =>
                 `nav-link ${isActive ? "active" : ""}`
               }
             >
               <Icon size={18} />
               <span>{label}</span>
-              {label === "New analysis" && <span className="nav-plus">+</span>}
             </NavLink>
           ))}
         </nav>
@@ -108,6 +122,8 @@ function Shell({ children }) {
           </div>
           <button
             className="nav-link help-link"
+            aria-label="How it works"
+            aria-expanded={helpOpen}
             onClick={() => setHelpOpen(!helpOpen)}
           >
             <CircleHelp size={18} /> How it works <ChevronDown size={14} />
@@ -137,9 +153,6 @@ function Shell({ children }) {
             <span className="local-pill">
               <span /> Saved locally
             </span>
-            <button className="icon-btn" title="Notifications">
-              <Bell size={18} />
-            </button>
             <div className="top-avatar">DL</div>
           </div>
         </header>
@@ -192,9 +205,6 @@ function Overview() {
       />
       <section className="hero-banner">
         <div className="hero-copy">
-          <div className="hero-kicker">
-            <span className="pulse-dot" /> DECISION INTELLIGENCE, MADE PRACTICAL
-          </div>
           <h2>
             Don't just plan for
             <br />
@@ -209,22 +219,28 @@ function Overview() {
           </NavLink>
         </div>
         <div className="hero-visual">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="hero-core">
-            <FlaskConical size={34} />
+          <div className="preview-head">
+            <div>
+              <strong>Outcome distribution</strong>
+              <small>Illustrative example</small>
+            </div>
+            <BarChart3 size={20} aria-hidden="true" />
           </div>
-          <div className="float-card float-top">
-            <span className="float-dot green" /> <b>10,000</b>
-            <small>scenarios explored</small>
+          <div className="preview-plot" aria-hidden="true">
+            {[
+              8, 14, 22, 34, 48, 65, 78, 92, 100, 94, 80, 63, 46, 30, 18, 10, 5,
+            ].map((height, i) => (
+              <span
+                key={i}
+                className="preview-bar"
+                style={{ "--height": `${height}%`, "--i": i }}
+              />
+            ))}
           </div>
-          <div className="float-card float-bottom">
-            <TrendingUp size={16} />
-            <b>Risk, quantified</b>
-            <small>Not just a gut feeling</small>
+          <div className="preview-axis">
+            <span>Lower outcomes</span>
+            <span>Higher outcomes</span>
           </div>
-          <div className="spark spark-a">✳</div>
-          <div className="spark spark-b">✧</div>
         </div>
       </section>
       <div className="section-row">
@@ -280,7 +296,7 @@ function Overview() {
             records.slice(0, 4).map((r) => (
               <div className="recent-row" key={r.id}>
                 <div className="recent-icon">
-                  {templates[r.template]?.icon || "📊"}
+                  <TemplateIcon type={r.template} />
                 </div>
                 <div className="recent-info">
                   <strong>{r.title}</strong>
@@ -326,7 +342,9 @@ function Overview() {
               to={`/new?template=${key}`}
               className="template-mini"
             >
-              <span className="template-emoji">{t.icon}</span>
+              <span className="template-emoji">
+                <TemplateIcon type={key} />
+              </span>
               <span>
                 <strong>{t.name}</strong>
                 <small>{t.description}</small>
@@ -459,9 +477,12 @@ function NewAnalysis() {
                 <button
                   key={key}
                   onClick={() => changeTemplate(key)}
+                  aria-pressed={templateKey === key}
                   className={`template-card ${templateKey === key ? "selected" : ""}`}
                 >
-                  <span className="template-emoji">{t.icon}</span>
+                  <span className="template-emoji">
+                    <TemplateIcon type={key} />
+                  </span>
                   <strong>{t.name}</strong>
                   <small>{t.description}</small>
                   {templateKey === key && (
@@ -512,16 +533,24 @@ function NewAnalysis() {
                   </small>
                 </div>
                 {["low", "likely", "high"].map((field) => (
-                  <input
-                    key={field}
-                    aria-label={`${input.label} ${field}`}
-                    type="number"
-                    min="0"
-                    value={input[field]}
-                    onChange={(e) =>
-                      changeInput(input.id, field, e.target.value)
-                    }
-                  />
+                  <label className="range-input" key={field}>
+                    <span>
+                      {field === "likely"
+                        ? "Most likely (₹)"
+                        : field === "low"
+                          ? "Low (₹)"
+                          : "High (₹)"}
+                    </span>
+                    <input
+                      aria-label={`${input.label} ${field}`}
+                      type="number"
+                      min="0"
+                      value={input[field]}
+                      onChange={(e) =>
+                        changeInput(input.id, field, e.target.value)
+                      }
+                    />
+                  </label>
                 ))}
               </div>
             ))}
@@ -648,18 +677,23 @@ function Results({ id }) {
   const [active, setActive] = useState(0);
   const result = record?.results?.[active];
   const distribution = useMemo(() => {
-    if (!result?.outcomes?.length) return { labels: [], counts: [] };
+    if (!result?.outcomes?.length)
+      return { labels: [], negative: [], nonnegative: [] };
     const min = Math.min(...result.outcomes),
       max = Math.max(...result.outcomes),
       bins = 18,
       width = (max - min || 1) / bins,
-      counts = Array(bins).fill(0);
-    result.outcomes.forEach(
-      (v) => counts[Math.min(bins - 1, Math.floor((v - min) / width))]++,
-    );
+      negative = Array(bins).fill(0),
+      nonnegative = Array(bins).fill(0);
+    // Display-only binning: keep the same simulated outcomes, but color by actual sign.
+    result.outcomes.forEach((v) => {
+      const index = Math.min(bins - 1, Math.floor((v - min) / width));
+      (v < 0 ? negative : nonnegative)[index]++;
+    });
     return {
-      labels: counts.map((_, i) => money(min + (i + 0.5) * width)),
-      counts,
+      labels: negative.map((_, i) => money(min + (i + 0.5) * width)),
+      negative,
+      nonnegative,
     };
   }, [result]);
   if (!record || !result)
@@ -680,20 +714,36 @@ function Results({ id }) {
     plugins: {
       legend: { display: false },
       tooltip: {
+        backgroundColor: "#193b31",
+        titleColor: "#f8faf5",
+        bodyColor: "#e7efe3",
+        padding: 11,
+        cornerRadius: 6,
         callbacks: {
-          title: () => "",
-          label: (c) => `${c.raw.toLocaleString("en-IN")} scenarios`,
+          title: (items) => (items[0] ? `Bin near ${items[0].label}` : ""),
+          label: (c) =>
+            `${c.dataset.label}: ${c.raw.toLocaleString("en-IN")} scenarios`,
         },
       },
     },
     scales: {
       x: {
+        stacked: true,
         grid: { display: false },
-        ticks: { maxTicksLimit: 6, color: "#8490a2", font: { size: 10 } },
+        border: { color: "#d9dfd7" },
+        ticks: {
+          maxTicksLimit: 6,
+          color: "#626d66",
+          font: { size: 11 },
+          maxRotation: 0,
+        },
       },
       y: {
-        grid: { color: "#edf0f4" },
-        ticks: { color: "#8490a2", font: { size: 10 } },
+        stacked: true,
+        beginAtZero: true,
+        grid: { color: "#e8ebe5" },
+        border: { display: false },
+        ticks: { color: "#626d66", font: { size: 11 } },
       },
     },
   };
@@ -796,6 +846,7 @@ function Results({ id }) {
           <button
             key={r.id || i}
             className={active === i ? "active" : ""}
+            aria-pressed={active === i}
             onClick={() => setActive(i)}
           >
             <span className="option-dot">{String.fromCharCode(65 + i)}</span>
@@ -867,14 +918,22 @@ function Results({ id }) {
                 labels: distribution.labels,
                 datasets: [
                   {
-                    data: distribution.counts,
-                    backgroundColor: distribution.labels.map((_, i) =>
-                      i < 9 ? "#f1b18b" : "#7b8ff2",
-                    ),
-                    borderRadius: 4,
+                    label: "Negative outcomes",
+                    data: distribution.negative,
+                    backgroundColor: "#bd714d",
+                    borderRadius: 2,
                     borderSkipped: false,
-                    barPercentage: 0.95,
-                    categoryPercentage: 0.95,
+                    barPercentage: 0.94,
+                    categoryPercentage: 0.92,
+                  },
+                  {
+                    label: "Non-negative outcomes",
+                    data: distribution.nonnegative,
+                    backgroundColor: "#377a5a",
+                    borderRadius: 2,
+                    borderSkipped: false,
+                    barPercentage: 0.94,
+                    categoryPercentage: 0.92,
                   },
                 ],
               }}
@@ -886,7 +945,7 @@ function Results({ id }) {
               <i className="legend-risk" /> Negative outcomes
             </span>
             <span>
-              <i className="legend-gain" /> Positive outcomes
+              <i className="legend-gain" /> Non-negative outcomes
             </span>
           </div>
         </section>
@@ -1006,6 +1065,7 @@ function History() {
           </div>
           <input
             className="search-input"
+            aria-label="Search decisions"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search decisions..."
@@ -1015,7 +1075,7 @@ function History() {
           filtered.map((r) => (
             <div className="history-row" key={r.id}>
               <div className="recent-icon">
-                {templates[r.template]?.icon || "📊"}
+                <TemplateIcon type={r.template} />
               </div>
               <div className="recent-info">
                 <strong>{r.title}</strong>
@@ -1124,7 +1184,9 @@ function Calibration() {
               </select>
               {record && (
                 <div className="calibration-context">
-                  <span>{templates[record.template]?.icon}</span>
+                  <span>
+                    <TemplateIcon type={record.template} />
+                  </span>
                   <div>
                     <strong>{record.title}</strong>
                     <small>Simulated median: {money(record.bestMedian)}</small>
@@ -1202,7 +1264,9 @@ function Calibration() {
         {calibrated.length ? (
           calibrated.map((r) => (
             <div className="history-row" key={r.id}>
-              <div className="recent-icon">{templates[r.template]?.icon}</div>
+              <div className="recent-icon">
+                <TemplateIcon type={r.template} />
+              </div>
               <div className="recent-info">
                 <strong>{r.title}</strong>
                 <small>Simulated median: {money(r.bestMedian)}</small>
