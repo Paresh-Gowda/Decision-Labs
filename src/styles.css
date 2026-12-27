@@ -2162,3 +2162,43 @@ input[type="number"]::-webkit-outer-spin-button {
     transition-duration: 0.01ms !important;
   }
 }
+.main-area {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding: 20px 32px;
+  border-top: 1px solid #d9dfd7;
+  color: #626d66;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.footer-left strong {
+  color: #193b31;
+  font-weight: 600;
+}
+
+.footer-right {
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .app-footer {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+    padding: 20px 16px;
+  }
+
+  .footer-right {
+    text-align: center;
+  }
+}

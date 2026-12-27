@@ -157,6 +157,15 @@ function Shell({ children }) {
           </div>
         </header>
         {children}
+
+        <footer className="app-footer">
+          <span className="footer-left">
+            <strong>Decision Labs</strong>
+            <span> · Think in possibilities.</span>
+          </span>
+
+          <span className="footer-right">© Paresh R. All rights reserved.</span>
+        </footer>
       </main>
     </div>
   );
